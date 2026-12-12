@@ -1,62 +1,46 @@
-
-import gradio as gr
+import streamlit as st
 import pandas as pd
 import joblib
 
-# Load saved models
 scaler = joblib.load("scaler.pkl")
 lr_model = joblib.load("credit_scoring_model.pkl")
 
+st.title("CREDIT SCORING MODEL")
+st.write("Predict creditworthiness using Machine Learning")
 
-def predict_creditworthiness(income, debt, payment_history, late_payments):
+income = st.number_input("Annual Income (₹)", min_value=1, value=80000)
+debt = st.number_input("Existing Debt (₹)", min_value=0, value=10000)
+payment_history = st.slider("Payment History", 0, 10, 9)
+late_payments = st.number_input("Late Payments", min_value=0, value=1)
 
-    if income is None or income <= 0:
-        return "Please enter valid income."
-
-    if debt is None or late_payments is None or debt < 0 or late_payments < 0:
-        return "Please enter valid values."
-
+if st.button("Predict"):
     debt_to_income = debt / income
 
-    new_data = pd.DataFrame([{
-        "income": income,
-        "debt": debt,
-        "payment_history": payment_history,
-        "late_payments": late_payments,
-        "debt_to_income": debt_to_income
-    }])
+    data = pd.DataFrame([[
+        income,
+        debt,
+        payment_history,
+        late_payments,
+        debt_to_income
+    ]], columns=[
+        "income",
+        "debt",
+        "payment_history",
+        "late_payments",
+        "debt_to_income"
+    ])
 
-    new_scaled = scaler.transform(new_data)
-
-    prediction = lr_model.predict(new_scaled)[0]
-    probability = lr_model.predict_proba(new_scaled)[0][1] * 100
+    scaled_data = scaler.transform(data)
+    prediction = lr_model.predict(scaled_data)[0]
+    probability = lr_model.predict_proba(scaled_data)[0].max()
 
     if prediction == 1:
-        result = "Creditworthy"
+        st.success("CREDITWORTHY")
     else:
-        result = "Not Creditworthy"
+        st.error("NOT CREDITWORTHY")
 
-    return f"Prediction: {result}\nCreditworthiness Probability: {probability:.2f}%"
+    st.write(f"Prediction Confidence: {probability * 100:.2f}%")
 
 
-with gr.Blocks() as app:
+   
 
-    gr.Markdown("# Credit Scoring Prediction System")
-    gr.Markdown("Enter applicant details to predict creditworthiness.")
-
-    income = gr.Number(label="Annual Income (₹)", value=50000)
-    debt = gr.Number(label="Debt (₹)", value=10000)
-    payment_history = gr.Slider(1, 10, value=7, step=1, label="Payment History")
-    late_payments = gr.Number(label="Number of Late Payments", value=1)
-
-    predict_btn = gr.Button("Predict Creditworthiness")
-
-    output = gr.Textbox(label="Prediction Result")
-
-    predict_btn.click(
-        fn=predict_creditworthiness,
-        inputs=[income, debt, payment_history, late_payments],
-        outputs=output
-    )
-
-app.launch()

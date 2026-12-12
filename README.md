@@ -63,3 +63,8 @@ predicts creditworthiness for new applicants.
 ## Disclaimer
 This project uses synthetic data and is
 intended for educational purposes only.
+Live Application
+
+Try the Credit Scoring Model here:
+
+"Open Credit Scoring Application" (https://codealphacreditscoringmodel-emuaqpx5cekapp7qvk3gpjf.streamlit.app/)
